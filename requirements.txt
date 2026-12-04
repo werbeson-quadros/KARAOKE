@@ -1,0 +1,14 @@
+demucs>=4.0.1
+librosa>=0.10
+soundfile>=0.12
+numpy
+scipy
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart
+cryptography
+qrcode
+mutagen
+yt-dlp[default]>=2026.3.17
+imageio-ffmpeg>=0.6
+faster-whisper>=1.2.1,<2

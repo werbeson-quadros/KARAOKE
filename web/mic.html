@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070814">
+<title>Microfone — Karaokê Stage</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/mic.css">
+</head>
+<body class="cel">
+  <div id="escolha" class="cel-escolha oculto">
+    <h1 class="logo">KARAOKÊ<span>STAGE</span></h1>
+    <p>Qual microfone é você?</p>
+    <a class="btn grande j1" href="/mic/1">🎤 Microfone 1</a>
+    <a class="btn grande j2" href="/mic/2">🎤 Microfone 2</a>
+  </div>
+
+  <div id="principal" class="cel-principal">
+    <div class="cel-topo">
+      <div class="cel-jogador" id="cel-jogador">MIC 1</div>
+      <div class="cel-con" id="cel-con"><i></i><span>desconectado</span></div>
+    </div>
+
+    <div class="cel-centro" id="cel-centro">
+      <button id="btn-comecar" class="btn grande">🎤 Toque para ligar o microfone</button>
+      <div id="cel-ativo" class="oculto">
+        <div class="cel-nota" id="cel-nota">—</div>
+        <div class="cel-alvo" id="cel-alvo">Aguardando o jogo começar…</div>
+        <div class="cel-pontos" id="cel-pontos"></div>
+        <div class="cel-aval" id="cel-aval"></div>
+      </div>
+      <p class="cel-erro oculto" id="cel-erro"></p>
+    </div>
+
+    <div class="cel-base">
+      <div class="cel-captacao">
+        <div class="cel-saida-rot">Captação do microfone</div>
+        <div class="medidor"><div id="cel-nivel"></div><div id="cel-porta"></div></div>
+        <small class="cel-legenda">Barra = o que o celular está ouvindo · linha branca = abaixo dela é ignorado</small>
+        <label>Volume da captação <span id="cel-ganho-v"></span>
+          <input type="range" id="cel-ganho" min="0.05" max="1.5" step="0.01"></label>
+        <label>Ignorar sons abaixo de (corte de ruído)
+          <input type="range" id="cel-sens" min="0.002" max="0.15" step="0.001"></label>
+        <button class="btn sec" id="cel-calibrar">🤫 Calibrar: fique em silêncio 3 s</button>
+        <label class="check"><input type="checkbox" id="cel-portao"> Não enviar som quando eu não estiver cantando</label>
+      </div>
+      <div class="cel-saida">
+        <div class="cel-saida-rot">Onde sai a minha voz</div>
+        <div class="seg-saida" id="seg-saida">
+          <button data-saida="nada">🔇<small>Não sair</small></button>
+          <button data-saida="fone">🎧<small>Fone do celular</small></button>
+          <button data-saida="pc">🔊<small>Caixa do PC (Wi-Fi)</small></button>
+        </div>
+        <label id="cel-vol-ret" class="oculto">Volume no fone<input type="range" id="cel-vol" min="0" max="1.5" step="0.01"></label>
+        <small id="cel-saida-info" class="cel-saida-info"></small>
+        <label id="cel-envio-linha" class="oculto">Modo de envio
+          <select id="cel-envio">
+            <option value="auto">Automático (WebRTC; se falhar, conexão direta)</option>
+            <option value="rtc">Só WebRTC (menor atraso)</option>
+            <option value="ws">Só conexão direta (mais compatível)</option>
+          </select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="cel-eco"> Cancelamento de eco</label>
+      <small>Mantenha a tela ligada. Segure o celular perto da boca, como um microfone.</small>
+    </div>
+  </div>
+
+<script src="/pitch.js"></script>
+<script src="/rtc.js"></script>
+<script src="/mic.js"></script>
+</body>
+</html>

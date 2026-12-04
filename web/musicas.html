@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111426">
+  <title>Buscar músicas · Karaokê Stage</title>
+  <link rel="stylesheet" href="/musicas.css">
+  <script src="/musicas.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><a class="marca" href="/">KARAOKÊ <span>STAGE</span></a><a href="/">Abrir jogo ↗</a></header>
+    <section class="busca">
+      <span class="etiqueta">PREPARE SUA PRÓXIMA MÚSICA</span>
+      <h1>O que vamos cantar?</h1>
+      <p>Busque uma música no YouTube e escolha a gravação. Nós preparamos o karaokê para você.</p>
+      <label for="termo">Nome da música ou artista</label>
+      <div class="campo"><span aria-hidden="true">⌕</span><input id="termo" type="search" autocomplete="off" placeholder="Digite uma música…" maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugestoes"></div>
+      <div id="busca-status" role="status" aria-live="polite"></div>
+      <div id="sugestoes" role="listbox" aria-label="Músicas encontradas" hidden></div>
+      <small>A letra vem da legenda. Se não houver legenda utilizável, geramos a letra a partir da voz.</small>
+    </section>
+    <p id="aviso" role="status" aria-live="polite"></p>
+    <section aria-labelledby="titulo-fila"><div class="secao"><h2 id="titulo-fila">Em preparação</h2><span id="total-fila"></span></div><div id="fila"><p class="vazio">As músicas escolhidas e seu progresso aparecem aqui.</p></div></section>
+    <section aria-labelledby="titulo-biblioteca"><div class="secao"><h2 id="titulo-biblioteca">Prontas para cantar</h2><span id="total-biblioteca"></span></div><div id="biblioteca"></div></section>
+    <footer>Celular e computador devem estar na mesma rede. O processamento continua mesmo que você feche esta página.</footer>
+  </main>
+</body>
+</html>

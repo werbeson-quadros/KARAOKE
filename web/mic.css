@@ -1,0 +1,64 @@
+/* Página do microfone no celular */
+body.cel { overflow: hidden; height: 100dvh; }
+body.cel.j1 { --cor: #5ea8ff; }
+body.cel.j2 { --cor: #ff6fcf; }
+.cel-escolha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; height: 100%; padding: 24px; text-align: center; }
+.cel-escolha .logo { font-size: 32px; }
+.btn.grande { font-size: 20px; padding: 18px 26px; border-radius: 16px; text-decoration: none; display: inline-block; }
+.btn.j1 { background: linear-gradient(180deg, #8cc2ff, #3f86f0); color: #06122a; }
+.btn.j2 { background: linear-gradient(180deg, #ff9be0, #e04eb2); color: #2a061e; }
+
+.cel-principal { display: flex; flex-direction: column; height: 100%; padding: 16px 18px calc(16px + env(safe-area-inset-bottom)); }
+.cel-topo { display: flex; justify-content: space-between; align-items: center; }
+.cel-jogador { font: 900 italic 30px system-ui; color: var(--cor); text-shadow: 0 0 18px var(--cor); letter-spacing: 1px; }
+.cel-con { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--suave); }
+.cel-con i { width: 10px; height: 10px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 8px #ff4d5e; }
+.cel-con.ok i { background: #7dff8a; box-shadow: 0 0 8px #7dff8a; }
+
+.cel-centro {
+  flex: 1; margin: 16px 0; border-radius: 24px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 20px;
+  border: 2px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03);
+  transition: background .15s, border-color .15s, box-shadow .15s; position: relative;
+}
+.cel-centro.acertando { background: rgba(255, 215, 90, .16); border-color: #ffd75a; box-shadow: 0 0 40px rgba(255, 215, 90, .35) inset; }
+.cel-centro.errando { background: rgba(255, 90, 140, .08); border-color: rgba(255, 90, 140, .5); }
+.cel-centro #btn-comecar { background: linear-gradient(180deg, #ffe48a, #ffbf3c); }
+.cel-nota { font: 900 72px system-ui; color: var(--cor); text-shadow: 0 0 24px var(--cor); }
+.cel-alvo { font-size: 20px; color: var(--texto); }
+.cel-pontos { font: 800 22px system-ui; color: var(--destaque); font-variant-numeric: tabular-nums; }
+.cel-aval { position: absolute; bottom: 18px; left: 0; right: 0; font: 900 italic 34px system-ui; color: var(--destaque); opacity: 0; }
+.cel-aval.mostrar { animation: celpop 1.4s ease-out forwards; }
+@keyframes celpop { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+.cel-erro { color: #ff8b96; font-size: 16px; line-height: 1.4; }
+
+.cel-base { display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--suave); }
+.cel-base label { display: flex; flex-direction: column; gap: 4px; }
+.cel-base label.check { flex-direction: row; }
+.cel-base .medidor { flex: none; }
+.cel-base small { opacity: .7; }
+#cel-nivel { height: 100%; width: 0; background: linear-gradient(90deg, #7dff8a, #ffd75a, #ff4d5e); }
+#cel-porta { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+.retorno-cel { color: var(--destaque); font-weight: 700; }
+#cel-vol-ret { margin-left: 26px; }
+.cel-saida { background: rgba(255, 255, 255, .04); border-radius: 14px; padding: 10px; }
+.cel-saida-rot { font-weight: 700; color: var(--texto); margin-bottom: 6px; }
+.seg-saida { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg-saida button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; font-size: 22px;
+  border-radius: 10px; border: 1px solid var(--borda); background: rgba(255, 255, 255, .04); color: var(--texto); cursor: pointer;
+}
+.seg-saida button small { font-size: 11px; color: var(--suave); }
+.seg-saida button.sel { background: var(--cor); border-color: transparent; }
+.seg-saida button.sel small { color: #0a0a20; font-weight: 700; }
+#cel-vol-ret { margin-top: 8px; }
+.cel-saida-info { display: block; margin-top: 6px; color: #9bff6f; min-height: 1em; }
+.cel-saida-info.ruim { color: #ffb36b; }
+.cel-captacao { background: rgba(255, 255, 255, .04); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.cel-legenda { font-size: 11px; opacity: .7; }
+#cel-calibrar { font-size: 14px; padding: 8px; }
+#cel-calibrar.calibrando { background: rgba(255, 215, 90, .2); color: var(--destaque); }
+.cel-base select { width: 100%; margin-top: 4px; }
+.cel-principal { overflow-y: auto; }
+.cel-centro { min-height: 34vh; flex: none; }
+#cel-nivel.abaixo { opacity: .35; }

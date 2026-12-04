@@ -1,0 +1,31 @@
+# Dependencias e caches locais
+/.venv/
+/venv/
+/.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Dados gerados em cada computador
+/musicas/
+/uploads/
+/modelos/
+/certificado/
+*.log
+
+# Configuracoes privadas e credenciais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/.aws/
+/.codex/
+/.agents/
+
+# Editor e sistema operacional
+/.vscode/
+/.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

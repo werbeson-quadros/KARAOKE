@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaokê Stage</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============================== MENU ============================== -->
+<section id="tela-menu" class="tela ativa">
+  <header class="topo">
+    <h1 class="logo">KARAOKÊ<span>STAGE</span></h1>
+    <div class="topo-botoes">
+      <a href="/musicas" class="btn sec">Buscar músicas</a>
+      <button id="btn-celulares" class="btn sec">📱 Celulares
+        <span class="selo" id="selo-mic1">1</span><span class="selo" id="selo-mic2">2</span></button>
+      <button id="btn-config" class="btn sec">⚙️ Microfone e ajustes</button>
+    </div>
+  </header>
+
+  <div class="menu-layout">
+    <aside class="menu-lateral">
+      <div class="painel">
+        <h2>Partida</h2>
+        <div class="rotulo">Modo</div>
+        <div id="modos" class="segmentado col">
+          <button data-modo="solo"><b>Solo</b><small>um cantor</small></button>
+          <button data-modo="partes"><b>Dueto</b><small>cada um canta a sua parte</small></button>
+          <button data-modo="juntos"><b>Dueto juntos</b><small>os dois cantam tudo</small></button>
+        </div>
+
+        <div class="jogadores">
+          <div class="linha-form j1"><label for="sel-j1">🎤 Jogador 1</label><select id="sel-j1"></select></div>
+          <div class="linha-form j2" id="linha-j2"><label for="sel-j2">🎤 Jogador 2</label><select id="sel-j2"></select></div>
+        </div>
+
+<div class="retorno">
+          <label class="check grande"><input type="checkbox" class="chk-retorno"> 🔊 Minha voz sai junto com a música</label>
+          <div class="retorno-extra oculto">
+            <div class="linha-form"><label>Volume da minha voz</label><input type="range" class="vol-retorno" min="0" max="1.5" step="0.01"></div>
+            <label class="check"><input type="checkbox" class="chk-reverb"> Reverb (eco de palco)</label>
+            <small class="retorno-lat"></small>
+            <small class="dica">Vale para o microfone do PC. Use fone de ouvido ou deixe o microfone longe da caixa para não microfonar.</small>
+          </div>
+        </div>
+
+        <div class="rotulo">Dificuldade</div>
+        <div id="dificuldades" class="segmentado">
+          <button data-dif="facil">Fácil</button>
+          <button data-dif="medio">Médio</button>
+          <button data-dif="dificil">Difícil</button>
+          <button data-dif="expert">Expert</button>
+        </div>
+        <p class="dica" id="dica-dif"></p>
+      </div>
+
+      <div class="painel">
+        <h2>Adicionar músicas</h2>
+        <label id="zona-envio" class="zona-envio">
+          <input id="input-arquivo" type="file" multiple accept=".mp3,.wav,.ogg,.flac,.m4a,.aac,.opus,audio/*" hidden>
+          <div class="zona-icone">♫</div>
+          <div><b>Arraste MP3s aqui</b> ou clique</div>
+          <small>A IA separa a voz, extrai a melodia e a letra. Fica salvo na biblioteca.</small>
+        </label>
+        <div class="linha-form">
+          <label for="sel-idioma">Idioma da letra</label>
+          <select id="sel-idioma">
+            <option value="">Detectar automaticamente</option>
+            <option value="pt">Português</option>
+            <option value="en">Inglês</option>
+            <option value="es">Espanhol</option>
+          </select>
+        </div>
+        <ul id="lista-trabalhos" class="lista-trabalhos"></ul>
+      </div>
+    </aside>
+
+    <main class="painel biblioteca">
+      <div class="bib-topo">
+        <h2>Biblioteca <small id="bib-contagem"></small></h2>
+        <div class="bib-ferramentas">
+          <input id="bib-busca" type="search" placeholder="Buscar música ou artista…">
+          <select id="bib-ordem">
+            <option value="recentes">Mais recentes</option>
+            <option value="titulo">Título (A–Z)</option>
+            <option value="artista">Artista (A–Z)</option>
+            <option value="duracao">Duração</option>
+            <option value="recorde">Meu recorde</option>
+          </select>
+          <select id="bib-filtro">
+            <option value="todas">Todas</option>
+            <option value="letra">Com letra</option>
+            <option value="sem-letra">Sem letra</option>
+            <option value="nunca">Nunca cantadas</option>
+          </select>
+        </div>
+      </div>
+      <div id="bib-grade" class="bib-grade"><div class="vazio">Carregando…</div></div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================== JOGO ============================== -->
+<section id="tela-jogo" class="tela">
+  <canvas id="palco"></canvas>
+
+  <div class="hud-topo">
+    <div class="hud-jog" id="hud-j0">
+      <div class="hud-nome">JOGADOR 1</div>
+      <div class="hud-linha"><div class="hud-mult">x1</div><div class="hud-pontos">0</div></div>
+      <div class="hud-estrelas"></div>
+    </div>
+    <div class="hud-centro">
+      <div class="hud-musica" id="hud-titulo"></div>
+      <div class="hud-total" id="hud-total"></div>
+    </div>
+    <div class="hud-jog dir" id="hud-j1">
+      <div class="hud-nome">JOGADOR 2</div>
+      <div class="hud-linha"><div class="hud-pontos">0</div><div class="hud-mult">x1</div></div>
+      <div class="hud-estrelas"></div>
+    </div>
+  </div>
+
+  <div class="publico">
+    <div class="publico-rot">PÚBLICO</div>
+    <div class="publico-barra"><div id="publico-nivel"></div></div>
+  </div>
+
+  <div id="aval-0" class="avaliacao"></div>
+  <div id="aval-1" class="avaliacao"></div>
+  <div id="contagem" class="contagem"></div>
+  <div id="nota-atual" class="nota-atual"></div>
+  <div class="progresso-musica"><div id="progresso-musica"></div></div>
+  <div class="dica-tecla">ESC = pausar</div>
+
+  <div id="pausa" class="sobreposicao oculto">
+    <div class="painel janela">
+      <h2>Pausado</h2>
+      <div class="linha-form"><label>Música</label><input type="range" id="vol-inst-p" min="0" max="1" step="0.01"></div>
+      <div class="linha-form"><label>Voz guia</label><input type="range" id="vol-voz-p" min="0" max="1" step="0.01"></div>
+      <div class="linha-form"><label>Vozes dos celulares</label><input type="range" class="vol-cel" min="0" max="1.5" step="0.01"></div>
+      <div class="retorno">
+          <label class="check grande"><input type="checkbox" class="chk-retorno"> 🔊 Minha voz sai junto com a música</label>
+          <div class="retorno-extra oculto">
+            <div class="linha-form"><label>Volume da minha voz</label><input type="range" class="vol-retorno" min="0" max="1.5" step="0.01"></div>
+            <label class="check"><input type="checkbox" class="chk-reverb"> Reverb (eco de palco)</label>
+            <small class="retorno-lat"></small>
+          </div>
+        </div>
+      <div class="botoes">
+        <button class="btn" id="btn-continuar">Continuar</button>
+        <button class="btn sec" id="btn-reiniciar">Recomeçar</button>
+        <button class="btn sec" id="btn-sair">Sair</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="carregando" class="sobreposicao oculto">
+    <div class="painel janela"><h2>Carregando a música…</h2></div>
+  </div>
+</section>
+
+<!-- ============================== RESULTADO ============================== -->
+<section id="tela-resultado" class="tela">
+  <div class="painel janela resultado">
+    <h2 id="res-titulo"></h2>
+    <div id="res-jogadores" class="res-jogadores"></div>
+    <div class="res-recorde" id="res-recorde"></div>
+    <div class="botoes">
+      <button class="btn" id="btn-de-novo">Cantar de novo</button>
+      <button class="btn sec" id="btn-menu">Voltar à biblioteca</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CONFIG ============================== -->
+<div id="config" class="sobreposicao oculto">
+  <div class="painel janela config">
+    <h2>Microfone do PC e ajustes</h2>
+    <div class="linha-form">
+      <label for="sel-mic">Microfone do PC</label>
+      <select id="sel-mic"><option value="">Padrão do sistema</option></select>
+    </div>
+    <div class="teste-mic">
+      <div class="medidor"><div id="medidor-nivel"></div><div id="medidor-porta"></div></div>
+      <div class="teste-nota" id="teste-nota">—</div>
+    </div>
+    <div class="linha-form">
+      <label for="cfg-sens">Sensibilidade <small>(ignora sons abaixo da linha branca)</small></label>
+      <input type="range" id="cfg-sens" min="0.002" max="0.08" step="0.001">
+    </div>
+    <div class="linha-form">
+      <label for="cfg-lat">Atraso do microfone do PC <small id="cfg-lat-v"></small></label>
+      <input type="range" id="cfg-lat" min="-100" max="400" step="5">
+    </div>
+    <div class="linha-form">
+      <label for="cfg-latcel">Atraso dos celulares <small id="cfg-latcel-v"></small></label>
+      <input type="range" id="cfg-latcel" min="0" max="600" step="5">
+    </div>
+    <div class="linha-form">
+      <label for="cfg-inst">Volume da música</label>
+      <input type="range" id="cfg-inst" min="0" max="1" step="0.01">
+    </div>
+    <div class="linha-form">
+      <label for="cfg-voz">Volume da voz guia <small>(a voz original, baixinha)</small></label>
+      <input type="range" id="cfg-voz" min="0" max="1" step="0.01">
+    </div>
+    <div class="retorno">
+          <label class="check grande"><input type="checkbox" class="chk-retorno"> 🔊 Minha voz sai junto com a música</label>
+          <div class="retorno-extra oculto">
+            <div class="linha-form"><label>Volume da minha voz</label><input type="range" class="vol-retorno" min="0" max="1.5" step="0.01"></div>
+            <label class="check"><input type="checkbox" class="chk-reverb"> Reverb (eco de palco)</label>
+            <small class="retorno-lat"></small>
+          </div>
+        </div>
+    <label class="check"><input type="checkbox" id="cfg-eco"> Cancelamento de eco no mic do PC (ligue se estiver <b>sem fone</b>; fica desligado quando sua voz sai na caixa, porque atrasa)</label>
+    <p class="dica">Se a pontuação parecer "atrasada" em relação ao que você canta, aumente o atraso.</p>
+    <div class="botoes"><button class="btn" id="btn-fechar-config">Pronto</button></div>
+  </div>
+</div>
+
+<!-- ============================== CELULARES ============================== -->
+<div id="celulares" class="sobreposicao oculto">
+  <div class="painel janela larga">
+    <h2>Use o celular como microfone</h2>
+    <p class="dica">O celular precisa estar na <b>mesma rede Wi-Fi</b> deste PC<span id="cel-wifi"></span>. Aponte a câmera para o código.</p>
+    <div class="cel-ip">IP deste PC na rede: <b id="cel-ip">—</b></div>
+    <div id="cel-aviso" class="aviso oculto"></div>
+    <div class="qr-grade">
+      <div class="qr-cartao j1">
+        <div class="qr-titulo">🎤 Microfone 1 <span class="selo" id="qr-st1">desconectado</span></div>
+        <div class="qr-img"><img id="qr1" alt="QR code do microfone 1"></div>
+        <code id="url1"></code>
+        <div class="qr-voz" id="qr-voz1"></div>
+      </div>
+      <div class="qr-cartao j2">
+        <div class="qr-titulo">🎤 Microfone 2 <span class="selo" id="qr-st2">desconectado</span></div>
+        <div class="qr-img"><img id="qr2" alt="QR code do microfone 2"></div>
+        <code id="url2"></code>
+        <div class="qr-voz" id="qr-voz2"></div>
+      </div>
+    </div>
+    <div id="cel-outros" class="cel-outros oculto"></div>
+    <div class="linha-form"><label>🔊 Volume das vozes dos celulares na caixa do PC
+      <small>(cada celular escolhe na tela dele: não sair, fone do celular ou caixa do PC)</small></label>
+      <input type="range" class="vol-cel" min="0" max="1.5" step="0.01"></div>
+    <p class="dica">Na 1ª vez o navegador do celular avisa que a conexão "não é particular" (o certificado é
+      deste PC, não de um site). Toque em <b>Avançado → Continuar</b>. Se o celular não abrir a página, libere o
+      Python no Firewall do Windows para <b>redes privadas</b>.</p>
+    <div class="botoes"><button class="btn" id="btn-fechar-cel">Fechar</button></div>
+  </div>
+</div>
+
+<!-- ============================== DETALHES DA MÚSICA ============================== -->
+<div id="detalhes" class="sobreposicao oculto">
+  <div class="painel janela larga detalhes">
+    <div class="det-topo">
+      <div class="det-campos">
+        <input id="det-titulo" class="det-titulo" placeholder="Título">
+        <input id="det-artista" class="det-artista" placeholder="Artista">
+      </div>
+      <button class="btn sec" id="det-fechar">✕</button>
+    </div>
+    <div class="det-info" id="det-info"></div>
+    <div class="det-recordes" id="det-recordes"></div>
+
+    <div class="det-secao">
+      <h3>Letra</h3>
+      <div class="det-letra">
+        <span id="det-letra-status"></span>
+        <select id="det-letra-idioma">
+          <option value="">Idioma automático</option>
+          <option value="pt">Português</option>
+          <option value="en">Inglês</option>
+          <option value="es">Espanhol</option>
+        </select>
+        <button class="btn sec" id="det-letra-btn">Gerar letra</button>
+      </div>
+    </div>
+
+    <div class="det-secao">
+      <h3>Quem canta cada frase no dueto <small id="det-metodo"></small></h3>
+      <div class="det-vozes-acoes">
+        <button class="btn sec mini" data-todas="1">Tudo voz 1</button>
+        <button class="btn sec mini" data-todas="2">Tudo voz 2</button>
+        <button class="btn sec mini" data-todas="0">Tudo juntos</button>
+        <button class="btn sec mini" id="det-auto">Detecção automática</button>
+      </div>
+      <ol id="det-frases" class="det-frases"></ol>
+    </div>
+
+    <div class="botoes">
+      <button class="btn" id="det-salvar">Salvar</button>
+      <button class="btn sec" id="det-cantar">▶ Cantar</button>
+      <button class="btn sec perigo" id="det-apagar">🗑 Apagar da biblioteca</button>
+    </div>
+  </div>
+</div>
+
+<button id="aviso-som" class="aviso-som oculto">🔊 Clique aqui para liberar o som da voz do celular</button>
+
+<script src="pitch.js"></script>
+<script src="rtc.js"></script>
+<script src="letra.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
