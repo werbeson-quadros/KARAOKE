@@ -129,12 +129,16 @@ Com as dependências instaladas:
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 node tests/test_letra.js
+node tests/test_pontuacao.js
 ```
 
 ## Melodia e letras de referência
 
 Não há níveis de dificuldade: toda partida usa a melodia extraída da gravação,
-com uma margem fixa de medição de 0,5 semitom. Os recordes das antigas regras
+com uma margem fixa de medição de 0,8 semitom e crédito parcial logo além dela.
+Acertos e bônus de frase rendem 20% mais pontos. Frases medianas conservam o
+multiplicador; uma frase muito fraca reduz a sequência em apenas um passo.
+Os recordes das antigas regras
 permanecem no navegador, separados dos recordes novos.
 
 Para transcrições automáticas, o servidor consulta o [LRCLIB](https://lrclib.net/docs),

@@ -21,7 +21,7 @@
   const salvarCfg = () => gravar("karaoke_cfg", cfg);
 
   // Margem fixa de medição, sem simplificar a melodia.
-  const TOL_AFINACAO = 0.5;
+  const TOL_AFINACAO = 0.8;
   const MODOS = { solo: "Solo", partes: "Dueto", juntos: "Dueto juntos" };
   const FONTES = { pc: "Microfone do PC", cel1: "Celular 1 (/mic/1)", cel2: "Celular 2 (/mic/2)" };
   const CORES = [
@@ -29,7 +29,7 @@
     { rgb: "255,111,207", hex: "#ff6fcf" },  // jogador / voz 2
   ];
   const COR_JUNTOS = "180,140,255";
-  const PTS_POR_SEG = 250, BONUS_FRASE = 300, ANTECEDENCIA = 3, JANELA_FUTURO = 4.5;
+  const PTS_POR_SEG = 300, BONUS_FRASE = 360, ANTECEDENCIA = 3, JANELA_FUTURO = 4.5;
 
   const AVALIACOES = [
     { min: 0.9,  txt: "INCRÍVEL!", cls: "a-incrivel" },
@@ -935,7 +935,9 @@
     const acc = dur > 0 ? Math.min(1, (cred / dur) * 1.08) : 0;
     const av = avaliar(acc);
     jog.dist[av.txt]++;
-    if (acc >= 0.6) jog.seq++; else jog.seq = 0;
+    // Erros ocasionais conservam a sequência; uma frase muito fraca perde só um nível.
+    if (acc >= 0.55) jog.seq++;
+    else if (acc < 0.3) jog.seq = Math.max(0, jog.seq - 1);
     jog.maxSeq = Math.max(jog.maxSeq, jog.seq);
     jog.mult = 1 + Math.min(3, jog.seq);
     jog.pontos += acc * BONUS_FRASE * jog.mult;

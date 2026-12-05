@@ -201,7 +201,7 @@ Como isso é um palpite, dá para corrigir frase por frase no **⋯ → Quem can
 | Seta | A sua voz. No solo: **amarela** = afinado, **rosa** = fora. No dueto: azul = jogador 1, rosa = jogador 2 (brilha quando afinado). |
 | Tubo acendendo | Trechos cantados certo. |
 | INCRÍVEL / ÓTIMO / BOM… | Avaliação de cada frase (no dueto, uma para cada jogador). |
-| x1 – x4 | Multiplicador: sobe a cada frase boa seguida e zera se errar uma. |
+| x1 – x4 | Multiplicador: sobe com frases boas, mantém com frases medianas e perde sequência aos poucos nas frases muito fracas. |
 | Estrelas | Enchem conforme a pontuação. Estrelas douradas = desempenho perfeito. |
 
 Como no Rock Band, **a oitava não importa**: pode cantar uma oitava abaixo ou acima.
