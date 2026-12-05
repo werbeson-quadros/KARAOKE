@@ -1,0 +1,2 @@
+# Scripts Bash precisam de LF mesmo quando o commit e criado no Windows.
+*.sh text eol=lf

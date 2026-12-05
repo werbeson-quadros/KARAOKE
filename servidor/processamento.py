@@ -30,12 +30,12 @@ Progress = Callable[[float, str], None]
 # --------------------------------------------------------------------------
 SR_PITCH = 16000          # taxa usada para a detecção de afinação
 HOP = 160                 # 10 ms por quadro
-FRAME = 1024
-FMIN, FMAX = 65.0, 1050.0  # ~C2 até ~C6: cobre vozes graves e agudas
-GAP_MAX_QUADROS = 4        # silêncios <= 40 ms não quebram a nota
+FRAME = 2048
+FMIN, FMAX = 50.0, 1400.0  # cobre vozes graves e agudas
+GAP_MAX_QUADROS = 0        # só une lacunas validadas por recuperar_lacunas
 SALTO_SEMITONS = 0.75      # mudança de altura que inicia nota nova
 SALTO_QUADROS = 5          # ...se durar pelo menos 50 ms
-NOTA_MIN_S = 0.09          # notas mais curtas que isso são descartadas
+NOTA_MIN_S = 0.03          # notas mais curtas que isso são descartadas
 PAUSA_FRASE_S = 0.6        # pausa que separa duas frases
 FRASE_MAX_S = 9.0          # frases maiores são quebradas na maior pausa
 
@@ -141,20 +141,32 @@ def detectar_afinacao(voz: np.ndarray, sr: int):
     mono = voz.mean(0) if voz.ndim == 2 else voz
     y = librosa.resample(mono.astype(np.float32), orig_sr=sr, target_sr=SR_PITCH)
     f0, vflag, vprob = librosa.pyin(y, fmin=FMIN, fmax=FMAX, sr=SR_PITCH,
-                                    frame_length=FRAME, hop_length=HOP)
+                                    frame_length=FRAME, hop_length=HOP, fill_na=None)
     rms = librosa.feature.rms(y=y, frame_length=FRAME, hop_length=HOP)[0]
     n = min(len(f0), len(rms))
     f0, vflag, vprob, rms = f0[:n], vflag[:n], vprob[:n], rms[:n]
 
     # Porta de energia: ignora "vazamento" baixinho que sobra na faixa de voz
     db = 20 * np.log10(rms + 1e-9)
-    limiar = max(float(np.percentile(db, 99)) - 38.0, -55.0)
-    sonoro = vflag & (vprob > 0.25) & (db > limiar) & np.isfinite(f0)
+    limiar = max(float(np.percentile(db, 99)) - 48.0, -65.0)
+    sonoro = (vflag | (vprob >= 0.08)) & (db > limiar) & np.isfinite(f0) & (f0 > 0)
 
     midi = np.full(n, np.nan)
     midi[sonoro] = 69 + 12 * np.log2(f0[sonoro] / 440.0)
+    midi, sonoro = recuperar_lacunas(midi, sonoro, db > limiar)
     tempos = np.arange(n) * HOP / SR_PITCH
     return tempos, midi, sonoro
+
+
+def recuperar_lacunas(midi, sonoro, energia):
+    """Só preenche falhas até 120 ms, entre alturas próximas e com energia vocal."""
+    midi, sonoro = midi.copy(), sonoro.copy()
+    bons = np.flatnonzero(sonoro & np.isfinite(midi))
+    for a, b in zip(bons, bons[1:]):
+        if 1 < b - a <= 13 and abs(midi[b] - midi[a]) <= 2 and np.all(energia[a:b + 1]):
+            midi[a:b + 1] = np.linspace(midi[a], midi[b], b - a + 1)
+            sonoro[a:b + 1] = True
+    return midi, sonoro
 
 
 def _filtro_mediana(x: np.ndarray, k: int = 5) -> np.ndarray:
@@ -220,17 +232,17 @@ def segmentar_notas(tempos: np.ndarray, midi: np.ndarray, sonoro: np.ndarray):
                 ref = 0.92 * ref + 0.08 * suave[j]
         brutas.append((a + ini_nota, b, suave[ini_nota:]))
 
-    # 3) quantiza para o semitom mais próximo (respeitando a afinação global)
+    # 3) conserva a altura medida em cada nota
     notas = []
     for a, b, valores in brutas:
         if len(valores) == 0:
             continue
         dur = (b - a) * dt
         alt = float(np.median(valores))
-        alt_q = round(alt - afin) + afin
+        alt_q = alt  # Preserva a altura medida, incluindo a afinação da gravação.
         notas.append({"t": a * dt, "d": dur, "p": alt_q})
 
-    # junta notas curtas à vizinha e remove resíduos
+    # Une apenas alturas iguais, sem absorver ornamentos pela vizinha.
     notas = _limpar_notas(notas)
     for nt in notas:
         nt["t"] = round(nt["t"], 3)
@@ -247,18 +259,12 @@ def _limpar_notas(notas):
     for nt in notas[1:]:
         ant = fundidas[-1]
         gap = nt["t"] - (ant["t"] + ant["d"])
-        if abs(nt["p"] - ant["p"]) < 0.01 and gap < 0.06:
+        if abs(nt["p"] - ant["p"]) < 0.01 and -1e-6 <= gap < 0.015:
             ant["d"] = nt["t"] + nt["d"] - ant["t"]
         else:
             fundidas.append(dict(nt))
-    # notas curtas coladas em outra: absorvidas pela vizinha
-    saida = []
-    for nt in fundidas:
-        if nt["d"] < NOTA_MIN_S and saida and nt["t"] - (saida[-1]["t"] + saida[-1]["d"]) < 0.03:
-            saida[-1]["d"] = nt["t"] + nt["d"] - saida[-1]["t"]
-            continue
-        saida.append(nt)
-    return [nt for nt in saida if nt["d"] >= NOTA_MIN_S]
+    # Preserva ornamentos curtos na altura correta.
+    return [nt for nt in fundidas if nt["d"] >= NOTA_MIN_S]
 
 
 def agrupar_frases(notas):
@@ -377,7 +383,11 @@ def gerar_letra(destino: Path, progresso: Progress, idioma: str | None = None):
                 os.environ["KARAOKE_LETRAS"] = anterior
     if not letra:
         raise RuntimeError(f"Não foi possível gerar a letra ({info}).")
+    from letras_api import corrigir
+    letra, referencia = corrigir(dados.get("titulo", ""), dados.get("artista", ""), voz.shape[-1] / sr, letra, info)
     letra, sincronizacao = sincronizar_letra(voz, sr, letra, info, progresso, idioma)
+    if referencia:
+        sincronizacao["referencia"] = referencia
     dados["letra"], dados["letra_info"] = letra, info
     dados["letra_sincronizacao"] = sincronizacao
     temporario = arq.with_suffix(".tmp")
@@ -415,11 +425,17 @@ def processar(origem: Path, destino: Path, titulo: str, progresso: Progress,
     else:
         letra, info_letra = transcrever_letra(voz, sr, progresso, idioma)
 
+    from letras_api import corrigir
+    progresso(0.87, "Buscando letra de referência por título, artista e duração.")
+    letra, referencia = corrigir(titulo, artista, duracao, letra, info_letra)
     letra, sincronizacao = sincronizar_letra(voz, sr, letra, info_letra, progresso, idioma)
+    if referencia:
+        sincronizacao["referencia"] = referencia
 
     progresso(0.97, "Finalizando…")
     musica = {
-        "versao": 2,
+        "versao": 3,
+        "melodia_versao": 3,
         "titulo": titulo,
         "artista": artista,
         "criado": time.time(),
@@ -440,3 +456,27 @@ def processar(origem: Path, destino: Path, titulo: str, progresso: Progress,
     (destino / "song.json").write_text(json.dumps(musica, ensure_ascii=False), encoding="utf-8")
     progresso(1.0, "Pronto!")
     return musica
+
+
+def refazer_notas(destino: Path, progresso: Progress):
+    """Reextrai da voz salva sem refazer a separação ou modificar a letra."""
+    import librosa
+    from musica import normalizar
+    arq = destino / "song.json"
+    dados = json.loads(arq.read_text(encoding="utf-8"))
+    voz, sr = librosa.load(str(destino / dados["audio"]["voz"]), sr=None, mono=True)
+    progresso(0.15, "Reextraindo a melodia original.")
+    tempos, midi, sonoro = detectar_afinacao(voz, sr)
+    notas, afin = segmentar_notas(tempos, midi, sonoro)
+    if not notas:
+        raise RuntimeError("Não foi detectada melodia; a trilha anterior foi preservada.")
+    dados["notas"], dados["frases"] = notas, agrupar_frases(notas)
+    dados["afinacao_cents"] = round(afin * 100, 1)
+    dados["melodia_versao"] = 3
+    for campo in ("normalizacao", "vozes", "vozes_auto", "vozes_metodo"):
+        dados.pop(campo, None)
+    normalizar(dados)
+    temporario = arq.with_suffix(".tmp")
+    temporario.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+    temporario.replace(arq)
+    progresso(1.0, "Trilha de notas refeita.")

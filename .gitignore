@@ -1,5 +1,6 @@
 # Dependencias e caches locais
 /.venv/
+/.venv-linux/
 /venv/
 /.cache/
 __pycache__/

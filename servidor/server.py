@@ -256,6 +256,8 @@ def _trabalhador():
                         idioma, artista, letra_externa=letra, info_externa=info,
                         fonte={"tipo": "youtube", "id": video_id,
                                "url": f"https://www.youtube.com/watch?v={video_id}"})
+            elif tipo == "notas":
+                processamento.refazer_notas(destino, progresso)
             elif tipo == "letra":
                 (idioma,) = args
                 processamento.gerar_letra(destino, progresso, idioma)
@@ -364,6 +366,17 @@ def apagar_musica(musica_id: str):
     return {"ok": True}
 
 
+@app.post("/api/musicas/{musica_id}/notas")
+def pedir_notas(musica_id: str):
+    pasta = _pasta(musica_id)
+    with TRAVA:
+        for jid, t in TRABALHOS.items():
+            if t["musica_id"] == musica_id and t["estado"] in ("na_fila", "processando"):
+                return {"trabalho": jid}
+        job = _novo_trabalho("notas", musica_id, f"Notas: {_resumo(pasta)['titulo']}")
+    return {"trabalho": job}
+
+
 @app.post("/api/musicas/{musica_id}/letra")
 def pedir_letra(musica_id: str, idioma: str = Body("", embed=True)):
     _pasta(musica_id)
@@ -372,7 +385,11 @@ def pedir_letra(musica_id: str, idioma: str = Body("", embed=True)):
     except ImportError:
         raise HTTPException(400, "A transcrição de letra não está instalada. Rode: pip install faster-whisper")
     titulo = _resumo(MUSICAS / musica_id)["titulo"]
-    job = _novo_trabalho("letra", musica_id, f"Letra: {titulo}", idioma.strip() or None)
+    with TRAVA:
+        for jid, t in TRABALHOS.items():
+            if t["musica_id"] == musica_id and t["estado"] in ("na_fila", "processando"):
+                return {"trabalho": jid}
+        job = _novo_trabalho("letra", musica_id, f"Letra: {titulo}", idioma.strip() or None)
     return {"trabalho": job}
 
 

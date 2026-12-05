@@ -191,6 +191,19 @@ class HTTPTest(unittest.TestCase):
             with self.assertRaises(HTTPError) as e: self.pedido("/api/youtube/buscar?q=teste")
             self.assertEqual(e.exception.code, 502)
 
+    def test_refazer_notas_e_letra_compartilham_fila_da_musica(self):
+        server = self.server
+        musica_id = 'notasteste'
+        pasta = server.MUSICAS / musica_id
+        pasta.mkdir(exist_ok=True)
+        (pasta / 'song.json').write_text(json.dumps({'titulo': 'Teste', 'notas': [], 'frases': [], 'duracao': 1}), encoding='utf-8')
+        with patch.object(server.FILA, 'put') as colocar:
+            a = json.loads(self.pedido('/api/musicas/' + musica_id + '/notas', {})[1])
+            b = json.loads(self.pedido('/api/musicas/' + musica_id + '/letra', {'idioma': 'pt'})[1])
+            self.assertEqual(a, b)
+            self.assertEqual(colocar.call_count, 1)
+        server.TRABALHOS.pop(a['trabalho'], None)
+
     def test_deduplicacao_e_musica_pronta(self):
         server = self.server
         with patch.object(server.FILA, "put") as colocar:

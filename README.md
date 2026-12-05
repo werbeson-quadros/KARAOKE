@@ -43,6 +43,56 @@ iniciar.bat
 O FFmpeg disponível no sistema é aproveitado; caso não exista, o projeto usa o
 executável fornecido pelo pacote `imageio-ffmpeg`.
 
+## Instalar em outro computador (Linux)
+
+Use Python 3.10, 3.11 ou 3.12 de 64 bits (recomendado: 3.12).
+O instalador usa CPU por padrão e reaproveita o mesmo `requirements.txt` do Windows.
+Cada computador precisa criar seu ambiente virtual; não copie a `.venv` do Windows.
+
+Em Ubuntu/Debian, instale os pacotes do sistema:
+
+```bash
+sudo apt update
+sudo apt install git python3 python3-venv python3-pip ffmpeg libsndfile1 build-essential
+```
+
+Se o Python padrão da distribuição estiver fora da faixa suportada, instale
+Python 3.11 ou 3.12 e o pacote `venv` correspondente antes de continuar.
+Em outras distribuições, use os pacotes equivalentes do seu gerenciador.
+
+Clone o projeto e execute o instalador como seu usuário normal:
+
+```bash
+git clone https://github.com/werbeson-quadros/KARAOKE.git
+cd KARAOKE
+bash instalar.sh
+bash iniciar.sh
+```
+
+Para escolher explicitamente o Python:
+
+```bash
+bash instalar.sh --python /usr/bin/python3.12
+```
+
+O jogo abre em `http://localhost:8000`. Para buscar no YouTube, instale também
+Node.js 22+ ou Deno. A primeira música baixa os modelos de IA pela internet.
+O processamento por CPU pode demorar. O instalador não configura aceleração
+NVIDIA/CUDA no Linux.
+
+Para atualizar, feche o jogo e execute:
+
+```bash
+git pull --ff-only
+bash instalar.sh
+bash iniciar.sh
+```
+
+Você pode usar outro ambiente com `KARAOKE_VENV=.venv-linux bash instalar.sh`.
+Nesse caso, use também `KARAOKE_VENV=.venv-linux bash iniciar.sh`.
+Para reduzir o modelo de letras: `KARAOKE_WHISPER=small bash iniciar.sh`.
+Para encerrar o servidor, pressione `Ctrl+C` no terminal.
+
 ## Celular como microfone
 
 Conecte PC e celular à mesma rede. Use os endereços ou QR codes exibidos pelo
@@ -80,3 +130,27 @@ Com as dependências instaladas:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 node tests/test_letra.js
 ```
+
+## Melodia e letras de referência
+
+Não há níveis de dificuldade: toda partida usa a melodia extraída da gravação,
+com uma margem fixa de medição de 0,5 semitom. Os recordes das antigas regras
+permanecem no navegador, separados dos recordes novos.
+
+Para transcrições automáticas, o servidor consulta o [LRCLIB](https://lrclib.net/docs),
+uma base comunitária sem chave de API. A consulta envia título e artista, sem áudio.
+São aceitos apenas candidatos com título e artista correspondentes e diferença
+de duração de até dois segundos. As legendas manuais são preservadas como fonte.
+O texto de referência usa as palavras reconhecidas como âncoras temporais ou as
+linhas LRC; depois é alinhado à voz isolada. A origem comunitária não garante que
+a letra seja oficial. Sem resultado seguro, o sistema mantém a transcrição.
+Os detalhes indicam palavras que continuaram com tempo aproximado.
+
+Para uma música antiga, abra os detalhes e use **Refazer e sincronizar letra** ou
+**Melhorar sincronização**, e **Refazer trilha de notas**. Reextrair notas preserva
+os áudios e a letra, mas recalcula as frases e a distribuição automática do dueto.
+Essa etapa é necessária para recuperar notas anteriormente descartadas ou mudadas
+de oitava. A nova extração mantém ornamentos a partir de 30 ms e recupera falhas
+de até 120 ms entre alturas próximas, com energia vocal. Não preenche silêncios.
+Fala, consoantes sem altura definida, efeitos e vozes sobrepostas ainda podem
+exigir revisão: a extração automática não equivale a uma partitura revisada.

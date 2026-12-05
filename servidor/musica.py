@@ -2,7 +2,7 @@
 Pós-processamento leve de uma música (só numpy): roda tanto no processamento
 quanto ao abrir músicas antigas da biblioteca, sem precisar refazer a separação.
 
-- corrige erros de oitava do detector de afinação
+- preserva o registro original detectado na gravação
 - recalcula a faixa de notas exibida na pista
 - divide as frases entre a voz 1 e a voz 2 (modo dueto)
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-VERSAO_NORMALIZACAO = 2
+VERSAO_NORMALIZACAO = 3
 
 
 def _mediana_ponderada(valores, pesos) -> float:
@@ -93,7 +93,7 @@ def normalizar(dados: dict) -> bool:
     """Atualiza um song.json (de qualquer versão) in-place. Devolve True se mudou algo."""
     mudou = False
     if dados.get("normalizacao", 0) < VERSAO_NORMALIZACAO:
-        corrigir_oitavas(dados.get("notas", []))
+        # Preserva o registro original: saltos amplos podem ser parte da melodia.
         dados["faixa"] = faixa(dados.get("notas", []))
         dados["normalizacao"] = VERSAO_NORMALIZACAO
         mudou = True

@@ -22,7 +22,7 @@ Dá para jogar **solo ou em dueto**, com o microfone do PC ou **usando o celular
 1. Dê dois cliques em **`iniciar.bat`**. O navegador abre em `http://localhost:8000`.
 2. Arraste um ou vários **MP3** em **Adicionar músicas**. Eles entram numa fila
    (CPU: 1 a 4 min por música; GPU: segundos).
-3. Escolha o **modo**, os **microfones** e a **dificuldade** no painel *Partida*.
+3. Escolha o **modo**, os **microfones** no painel *Partida*.
 4. Clique no **▶** de uma música da **Biblioteca**. Use **fone de ouvido**.
 
 ## Buscar pelo nome no YouTube (PC ou celular)
@@ -82,7 +82,7 @@ e aparece na biblioteca. Nunca é preciso processar de novo, mesmo fechando o pr
 - Título e artista vêm das tags do MP3 quando existem.
 - No **⋯** de cada música:
   - editar título e artista;
-  - ver os recordes por dificuldade;
+  - ver os recordes por modo;
   - **gerar ou refazer a letra** depois (por exemplo, se instalou o Whisper depois);
   - definir **quem canta cada frase** no dueto;
   - apagar a música.
@@ -233,7 +233,7 @@ Como no Rock Band, **a oitava não importa**: pode cantar uma oitava abaixo ou a
 MP3 ──► Demucs (htdemucs) ──► voz isolada ──► pYIN (afinação a cada 10 ms)
                        └──► instrumental        │
                                                 ▼
-              notas → correção de oitava → frases → divisão das vozes do dueto
+              notas → preservação do registro original → frases → divisão das vozes do dueto
               letra com tempo por palavra (faster-whisper, opcional)
                                                 ▼
                                    musicas/<id>/song.json   (a biblioteca)
@@ -250,7 +250,7 @@ KARAOKE/
 ├── servidor/
 │   ├── server.py          API, biblioteca, fila, HTTPS e WebSocket dos celulares
 │   ├── processamento.py   separação de voz, melodia → notas → frases, letra
-│   └── musica.py          correção de oitava e divisão das vozes do dueto
+│   └── musica.py          preservação do registro original e divisão das vozes do dueto
 ├── web/
 │   ├── index.html, style.css, game.js   o jogo e a biblioteca
 │   ├── mic.html, mic.css, mic.js        a página do celular (/mic/1, /mic/2)
@@ -268,4 +268,4 @@ KARAOKE/
   as duas partes vêm da mesma linha de melodia, dividida por frase. Partes em que os dois cantam
   **notas diferentes ao mesmo tempo** (harmonia) seguem só a voz mais forte.
 - A letra do Whisper pode errar palavras, principalmente com muito efeito na voz.
-- Recordes ficam salvos no navegador do PC (por música, dificuldade e modo).
+- Recordes ficam salvos no navegador do PC (por música e modo).

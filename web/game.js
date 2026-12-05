@@ -7,7 +7,7 @@
 
   // ===================================================================== ajustes
   const PADRAO = {
-    dif: "medio", sens: 0.012, lat: 60, latCel: 150, volInst: 0.9, volVoz: 0.2, eco: false, mic: "",
+    sens: 0.012, lat: 60, latCel: 150, volInst: 0.9, volVoz: 0.2, eco: false, mic: "",
     modo: "solo", fonte1: "pc", fonte2: "cel2",
     retorno: false, volRetorno: 0.8, reverb: false, volCel: 0.9,
   };
@@ -17,15 +17,11 @@
   };
   const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem storage */ } };
   const cfg = carregar("karaoke_cfg", PADRAO);
+  delete cfg.dif;
   const salvarCfg = () => gravar("karaoke_cfg", cfg);
 
-  // tolerância = quantos semitons de distância da linha ainda contam como "afinado"
-  const DIFS = {
-    facil:   { tol: 2.0,  nome: "Fácil",   dica: "Margem larga: chegar perto da nota já pontua." },
-    medio:   { tol: 1.2,  nome: "Médio",   dica: "Precisa ficar perto da linha. Bom para começar." },
-    dificil: { tol: 0.75, nome: "Difícil", dica: "Margem de menos de um semitom." },
-    expert:  { tol: 0.45, nome: "Expert",  dica: "Afinação de estúdio. Sem perdão." },
-  };
+  // Margem fixa de medição, sem simplificar a melodia.
+  const TOL_AFINACAO = 0.5;
   const MODOS = { solo: "Solo", partes: "Dueto", juntos: "Dueto juntos" };
   const FONTES = { pc: "Microfone do PC", cel1: "Celular 1 (/mic/1)", cel2: "Celular 2 (/mic/2)" };
   const CORES = [
@@ -452,11 +448,6 @@
       b.classList.toggle("sel", b.dataset.modo === cfg.modo);
       b.onclick = () => { cfg.modo = b.dataset.modo; salvarCfg(); montarPartida(); renderBiblioteca(); };
     });
-    document.querySelectorAll("#dificuldades button").forEach((b) => {
-      b.classList.toggle("sel", b.dataset.dif === cfg.dif);
-      b.onclick = () => { cfg.dif = b.dataset.dif; salvarCfg(); montarPartida(); renderBiblioteca(); };
-    });
-    $("dica-dif").textContent = DIFS[cfg.dif].dica;
     for (const k of [1, 2]) {
       const sel = $(`sel-j${k}`);
       sel.innerHTML = Object.entries(FONTES).map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
@@ -468,12 +459,13 @@
 
   // ===================================================================== biblioteca
   let biblioteca = [];
-  const chaveRecorde = (id, dif, modo) => `karaoke_rec_${id}_${dif}` + (modo && modo !== "solo" ? `_${modo}` : "");
-  function lerRecorde(id, dif = cfg.dif, modo = cfg.modo) {
-    try { return JSON.parse(localStorage.getItem(chaveRecorde(id, dif, modo)) || "null"); } catch { return null; }
+  // Regras únicas; recordes antigos continuam armazenados separadamente.
+  const chaveRecorde = (id, modo = cfg.modo) => `karaoke_rec_original_v1_${id}_${modo}`;
+  function lerRecorde(id, modo = cfg.modo) {
+    try { return JSON.parse(localStorage.getItem(chaveRecorde(id, modo)) || "null"); } catch { return null; }
   }
   function cantadaAlgumaVez(id) {
-    return Object.keys(DIFS).some((d) => Object.keys(MODOS).some((m) => lerRecorde(id, d, m)));
+    return Object.keys(MODOS).some((m) => lerRecorde(id, m));
   }
   const matiz = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const iniciais = (t) => t.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -632,13 +624,15 @@
       <span>💬 ${dados.frases.length} frases</span>
       <span>🎼 ${fx.min != null ? `${nomeNota(fx.min)} a ${nomeNota(fx.max)}` : "—"}</span>
       ${dados.criado ? `<span>📅 ${new Date(dados.criado * 1000).toLocaleDateString("pt-BR")}</span>` : ""}`;
-    $("det-recordes").innerHTML = Object.entries(DIFS).map(([k, d]) => {
-      const r = Object.keys(MODOS).map((m) => lerRecorde(id, k, m)).filter(Boolean).sort((a, b) => b.pontos - a.pontos)[0];
-      return `<div><small>${d.nome}</small><b>${r ? fmtPts(r.pontos) : "—"}</b><span>${r ? estrelasTxt(r.estrelas) : ""}</span></div>`;
+    $("det-recordes").innerHTML = Object.entries(MODOS).map(([k, nome]) => {
+      const r = lerRecorde(id, k);
+      return `<div><small>${nome}</small><b>${r ? fmtPts(r.pontos) : "—"}</b><span>${r ? estrelasTxt(r.estrelas) : ""}</span></div>`;
     }).join("");
     const temLetra = (dados.letra || []).length > 0;
     $("det-letra-status").textContent = temLetra ? `✔ Letra com ${dados.letra.length} palavras${dados.letra_info ? ` (${dados.letra_info})` : ""}` : "Esta música ainda não tem letra.";
     const sinc = dados.letra_sincronizacao;
+    if (sinc?.referencia) $("det-letra-status").textContent += " · Referência: LRCLIB (base comunitária)";
+    if (dados.melodia_versao !== 3) $("det-letra-status").textContent += " · Refaça a trilha para aplicar a nova extração.";
     if (temLetra) $("det-letra-status").textContent += sinc?.aproximados
       ? ` · ${sinc.aproximados} palavras com tempo aproximado; tente melhorar a sincronização.`
       : sinc?.metodo === "whisper_align" ? " · Alinhada à voz" : " · Sincronização antiga";
@@ -695,6 +689,13 @@
       delete cacheAudio[detalhe.id];
       fechar();
       carregarBiblioteca();
+    };
+    $("det-notas-btn").onclick = async () => {
+      const r = await fetch(`/api/musicas/${detalhe.id}/notas`, {method: "POST"});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { alert(d.detail || "Erro ao refazer notas."); return; }
+      $("det-letra-status").textContent = "Reextraindo a melodia; acompanhe em Adicionar músicas.";
+      consultarTrabalhos();
     };
     $("det-letra-btn").onclick = async () => {
       const r = await fetch(`/api/musicas/${detalhe.id}/letra`, {
@@ -909,7 +910,7 @@
     jog.acertando = false;
 
     if (jog.alvo && midi != null && dt > 0) {
-      const tol = DIFS[cfg.dif].tol;
+      const tol = TOL_AFINACAO;
       const dif = Math.abs(dobrarOitava(midi, jog.alvo.p) - jog.alvo.p);
       const cred = dif <= tol ? 1 : dif <= tol * 1.8 ? 1 - (dif - tol) / (tol * 0.8) : 0;
       if (cred > 0) {
@@ -996,11 +997,11 @@
     const total = res.reduce((s, r) => s + r.pontos, 0);
     const estrelasRec = Math.min(...res.map((r) => r.estrelas));
 
-    const ant = lerRecorde(J.id, cfg.dif, J.modo);
+    const ant = lerRecorde(J.id, J.modo);
     const recorde = !ant || total > ant.pontos;
-    if (recorde) gravar(chaveRecorde(J.id, cfg.dif, J.modo), { pontos: total, estrelas: estrelasRec, data: Date.now() });
+    if (recorde) gravar(chaveRecorde(J.id, J.modo), { pontos: total, estrelas: estrelasRec, data: Date.now() });
 
-    $("res-titulo").textContent = `${J.song.titulo} — ${MODOS[J.modo]} · ${DIFS[cfg.dif].nome}`;
+    $("res-titulo").textContent = `${J.song.titulo} — ${MODOS[J.modo]} · Melodia original`;
     $("res-jogadores").innerHTML = res.map((r) => `
       <div class="res-jog j${r.jog.i + 1}">
         ${duo ? `<div class="res-nome">JOGADOR ${r.jog.i + 1}</div>` : ""}
@@ -1095,7 +1096,7 @@
     g.setLineDash([]);
 
     // notas
-    const tol = DIFS[cfg.dif].tol;
+    const tol = TOL_AFINACAO;
     const esp = Math.max(8, Math.min(30, pxSemi * tol * 1.1));
     while (J.iDesenho < J.notas.length && J.notas[J.iDesenho].t + J.notas[J.iDesenho].d < tMin) J.iDesenho++;
     let anterior = J.iDesenho > 0 ? J.notas[J.iDesenho - 1] : null;
