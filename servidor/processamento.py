@@ -363,6 +363,31 @@ def sincronizar_letra(voz, sr, palavras, info, progresso, idioma=None):
 # --------------------------------------------------------------------------
 # Pipeline completo
 # --------------------------------------------------------------------------
+def obter_letra(voz, sr, titulo, artista, progresso, idioma=None, externa=None, info=''):
+    """Legendas manuais, APIs e por último transcrição da voz isolada.
+
+    Texto automático do YouTube pode servir como guia para a API, mas não é
+    usado como letra final quando não existe uma referência compatível.
+    """
+    from letras_api import corrigir, normalizar
+    from letra import idioma_da_fonte
+    letra = externa
+    if not letra:
+        letra, info = transcrever_letra(voz, sr, progresso, idioma)
+    progresso(0.87, 'Buscando texto de referência no LRCLIB e lyrics.ovh.')
+    letra, referencia = corrigir(titulo, artista, voz.shape[-1] / sr, letra, info)
+    if not referencia and 'automatica' in normalizar(info):
+        progresso(0.88, 'Legenda automática sem referência; transcrevendo a voz isolada.')
+        letra, info = transcrever_letra(voz, sr, progresso, idioma)
+        letra, referencia = corrigir(titulo, artista, voz.shape[-1] / sr, letra, info)
+    if referencia:
+        lingua = idioma_da_fonte(info, idioma)
+        info = referencia['fonte'] + (' · ' + lingua if lingua else '')
+    elif info and idioma_da_fonte(info) == info:
+        info = 'Whisper · ' + info
+    return letra, info, referencia
+
+
 def gerar_letra(destino: Path, progresso: Progress, idioma: str | None = None):
     """Transcreve (ou refaz) só a letra de uma música já processada, usando a voz salva."""
     import librosa
@@ -372,19 +397,16 @@ def gerar_letra(destino: Path, progresso: Progress, idioma: str | None = None):
     progresso(0.05, "Carregando a voz isolada…")
     voz, sr = librosa.load(str(destino / dados["audio"]["voz"]), sr=None, mono=True)
     original = dados.get("letra_original")
-    if original:
-        letra, info = original, dados.get("letra_info", "")
-    else:
-        anterior = os.environ.pop("KARAOKE_LETRAS", None)
-        try:
-            letra, info = transcrever_letra(voz, sr, progresso, idioma)
-        finally:
-            if anterior is not None:
-                os.environ["KARAOKE_LETRAS"] = anterior
+    anterior = os.environ.pop("KARAOKE_LETRAS", None)
+    try:
+        letra, info, referencia = obter_letra(
+            voz, sr, dados.get('titulo', ''), dados.get('artista', ''), progresso, idioma,
+            original, dados.get('letra_original_info', dados.get('letra_info', '')))
+    finally:
+        if anterior is not None:
+            os.environ["KARAOKE_LETRAS"] = anterior
     if not letra:
         raise RuntimeError(f"Não foi possível gerar a letra ({info}).")
-    from letras_api import corrigir
-    letra, referencia = corrigir(dados.get("titulo", ""), dados.get("artista", ""), voz.shape[-1] / sr, letra, info)
     letra, sincronizacao = sincronizar_letra(voz, sr, letra, info, progresso, idioma)
     if referencia:
         sincronizacao["referencia"] = referencia
@@ -419,15 +441,8 @@ def processar(origem: Path, destino: Path, titulo: str, progresso: Progress,
 
     letra = [dict(p, t1=min(p["t1"], round(duracao, 3))) for p in (letra_externa or [])
              if 0 <= p["t0"] < duracao and p["t1"] > p["t0"]]
-    if letra:
-        progresso(0.86, "Usando a letra da legenda do YouTube.")
-        info_letra = info_externa
-    else:
-        letra, info_letra = transcrever_letra(voz, sr, progresso, idioma)
-
-    from letras_api import corrigir
-    progresso(0.87, "Buscando letra de referência por título, artista e duração.")
-    letra, referencia = corrigir(titulo, artista, duracao, letra, info_letra)
+    letra, info_letra, referencia = obter_letra(
+        voz, sr, titulo, artista, progresso, idioma, letra, info_externa)
     letra, sincronizacao = sincronizar_letra(voz, sr, letra, info_letra, progresso, idioma)
     if referencia:
         sincronizacao["referencia"] = referencia
@@ -450,6 +465,7 @@ def processar(origem: Path, destino: Path, titulo: str, progresso: Progress,
     }
     if letra_externa:
         musica["letra_original"] = letra_externa
+        musica["letra_original_info"] = info_externa
     if fonte:
         musica["fonte"] = fonte
     normalizar(musica)  # corrige oitavas, faixa da pista e divide as vozes do dueto

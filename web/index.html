@@ -131,6 +131,15 @@
   <div id="pausa" class="sobreposicao oculto">
     <div class="painel janela">
       <h2>Pausado</h2>
+      <div id="pausa-ajuste-letra" class="ajuste-letra">
+        <h3>Sincronização da letra</h3>
+        <div class="linha-form"><label for="pausa-letra-vel">Velocidade da letra <small class="letra-vel-v"></small></label>
+          <input id="pausa-letra-vel" class="letra-vel" type="range" min="0.75" max="1.25" step="0.01" value="1"></div>
+        <div class="linha-form"><label for="pausa-letra-atraso">Adiantar / atrasar a cor <small class="letra-atraso-v"></small></label>
+          <input id="pausa-letra-atraso" class="letra-atraso" type="range" min="-5" max="5" step="0.05" value="0"></div>
+        <p class="dica">Se o amarelo chega antes da voz, aumente o atraso. Se perde o ritmo aos poucos, ajuste a velocidade. Salvo para esta música neste navegador.</p>
+        <button type="button" class="btn sec letra-restaurar">Restaurar tempo original</button>
+      </div>
       <div class="linha-form"><label>Música</label><input type="range" id="vol-inst-p" min="0" max="1" step="0.01"></div>
       <div class="linha-form"><label>Voz guia</label><input type="range" id="vol-voz-p" min="0" max="1" step="0.01"></div>
       <div class="linha-form"><label>Vozes dos celulares</label><input type="range" class="vol-cel" min="0" max="1.5" step="0.01"></div>
@@ -258,6 +267,15 @@
     </div>
     <div class="det-info" id="det-info"></div>
     <div class="det-recordes" id="det-recordes"></div>
+    <div id="det-ajuste-letra" class="det-secao ajuste-letra">
+      <h3>Sincronização da letra</h3>
+      <div class="linha-form"><label for="det-letra-vel">Velocidade da letra <small class="letra-vel-v"></small></label>
+        <input id="det-letra-vel" class="letra-vel" type="range" min="0.75" max="1.25" step="0.01" value="1"></div>
+      <div class="linha-form"><label for="det-letra-atraso">Adiantar / atrasar a cor <small class="letra-atraso-v"></small></label>
+        <input id="det-letra-atraso" class="letra-atraso" type="range" min="-5" max="5" step="0.05" value="0"></div>
+      <p class="dica">Atraso positivo faz o amarelo chegar depois; negativo faz chegar antes. A velocidade corrige o avanço da letra. Salvo para esta música neste navegador.</p>
+      <button type="button" class="btn sec letra-restaurar">Restaurar tempo original</button>
+    </div>
 
     <div class="det-secao">
       <h3>Letra</h3>

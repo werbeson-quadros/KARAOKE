@@ -130,6 +130,7 @@ Com as dependências instaladas:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 node tests/test_letra.js
 node tests/test_pontuacao.js
+node tests/test_ajuste_letra.js
 ```
 
 ## Melodia e letras de referência
@@ -141,13 +142,17 @@ multiplicador; uma frase muito fraca reduz a sequência em apenas um passo.
 Os recordes das antigas regras
 permanecem no navegador, separados dos recordes novos.
 
-Para transcrições automáticas, o servidor consulta o [LRCLIB](https://lrclib.net/docs),
-uma base comunitária sem chave de API. A consulta envia título e artista, sem áudio.
+Para transcrições automáticas, o servidor consulta o [LRCLIB](https://lrclib.net/docs)
+e, como segunda fonte, o [lyrics.ovh](https://github.com/NTag/lyrics.ovh).
+As consultas enviam título e artista, sem áudio, e não exigem chave de API.
 São aceitos apenas candidatos com título e artista correspondentes e diferença
 de duração de até dois segundos. As legendas manuais são preservadas como fonte.
 O texto de referência usa as palavras reconhecidas como âncoras temporais ou as
 linhas LRC; depois é alinhado à voz isolada. A origem comunitária não garante que
-a letra seja oficial. Sem resultado seguro, o sistema mantém a transcrição.
+a letra seja oficial. O lyrics.ovh fornece texto sem duração: só é usado se houver
+correspondência suficiente com as palavras e tempos reconhecidos na gravação.
+Sem resultado seguro, a legenda automática do YouTube é substituída por uma
+nova transcrição da voz isolada. Legendas manuais são preservadas.
 Os detalhes indicam palavras que continuaram com tempo aproximado.
 
 Para uma música antiga, abra os detalhes e use **Refazer e sincronizar letra** ou
@@ -158,3 +163,17 @@ de oitava. A nova extração mantém ornamentos a partir de 30 ms e recupera fal
 de até 120 ms entre alturas próximas, com energia vocal. Não preenche silêncios.
 Fala, consoantes sem altura definida, efeitos e vozes sobrepostas ainda podem
 exigir revisão: a extração automática não equivale a uma partitura revisada.
+
+## Controlar a passagem da letra e a cor amarela
+
+Nos **detalhes da música** ou no menu de **pausa (ESC)**, use:
+
+- **Velocidade da letra:** de 75% a 125%. Acelera ou desacelera o avanço da letra
+  e da pintura amarela; ajuda quando a diferença de tempo aumenta ao longo da faixa.
+- **Adiantar / atrasar a cor:** de -5 a +5 segundos. Se o amarelo chega antes da
+  voz, use atraso positivo; se chega depois, use valor negativo.
+- **Restaurar tempo original:** volta a 100% e zero segundos.
+
+Os ajustes são salvos por música neste navegador. O áudio, as notas e a pontuação
+continuam no tempo original da gravação. Para obter outra letra de uma música já
+salva, use **Refazer e sincronizar letra** ou **Melhorar sincronização** nos detalhes.

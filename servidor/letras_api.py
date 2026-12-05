@@ -1,11 +1,11 @@
-"""Letras de referência LRCLIB. Não substitui legendas manuais nem envia áudio."""
+"""Letras de referência LRCLIB e lyrics.ovh, sem enviar áudio às APIs."""
 from __future__ import annotations
 
 import json
 import re
 import unicodedata
 from difflib import SequenceMatcher
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
 
@@ -107,20 +107,44 @@ def ancorar(texto, guia, duracao):
             for i, t in enumerate(tempos)]
 
 
+def buscar_ovh(titulo, artista):
+    titulo, artista = metadados(titulo, artista)
+    if not titulo or not artista:
+        return None
+    url = 'https://api.lyrics.ovh/v1/' + quote(artista, safe='') + '/' + quote(titulo, safe='')
+    req = Request(url, headers={'User-Agent': 'KaraokeStage/1.2', 'Accept': 'application/json'})
+    try:
+        with urlopen(req, timeout=8) as resposta:
+            dados = json.loads(resposta.read(2 * 1024 * 1024))
+        texto = dados.get('lyrics') if isinstance(dados, dict) else None
+        if isinstance(texto, str) and texto.strip():
+            return {'plainLyrics': texto.strip(), 'url': url}
+    except (OSError, ValueError, TypeError):
+        pass
+    return None
+
+
 def corrigir(titulo, artista, duracao, palavras, info):
     if 'manual' in (info or '').casefold():
         return palavras, None
     registro = buscar(titulo, artista, duracao)
-    if not registro:
-        return palavras, None
-    texto = registro.get('plainLyrics') or ''
-    novas = ancorar(texto, palavras, duracao) if texto else []
-    metodo = 'ancoras_transcricao'
-    if not novas:
-        novas = palavras_lrc(registro.get('syncedLyrics'), duracao)
-        metodo = 'lrc_linhas'
-    if not novas:
-        return palavras, None
-    return novas, {'fonte': 'LRCLIB', 'id': registro.get('id'), 'guia': metodo,
-                   'url': 'https://lrclib.net/api/get/' + str(registro.get('id')),
-                   'texto_verificado': False}
+    if registro:
+        texto = registro.get('plainLyrics') or ''
+        novas = ancorar(texto, palavras, duracao) if texto else []
+        metodo = 'ancoras_transcricao'
+        if not novas:
+            novas = palavras_lrc(registro.get('syncedLyrics'), duracao)
+            metodo = 'lrc_linhas'
+        if novas:
+            return novas, {'fonte': 'LRCLIB', 'id': registro.get('id'), 'guia': metodo,
+                           'url': 'https://lrclib.net/api/get/' + str(registro.get('id')),
+                           'texto_verificado': False}
+    registro = buscar_ovh(titulo, artista)
+    if registro:
+        # O lyrics.ovh não fornece duração nem versão. Exige correspondência
+        # temporal/textual à gravação antes de substituir o texto reconhecido.
+        novas = ancorar(registro['plainLyrics'], palavras, duracao)
+        if novas:
+            return novas, {'fonte': 'lyrics.ovh', 'guia': 'ancoras_transcricao',
+                           'url': registro['url'], 'texto_verificado': False}
+    return palavras, None

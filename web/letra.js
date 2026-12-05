@@ -42,6 +42,17 @@
   function progresso(palavra, t) {
     return Math.max(0, Math.min(1, (t - palavra.t0) / (palavra.t1 - palavra.t0)));
   }
-  raiz.LetraKaraoke = {validar, preparar, selecionar, progresso};
+  function ajuste(valores = {}) {
+    const v = Number(valores?.velocidade), a = Number(valores?.atraso);
+    return {velocidade: Number.isFinite(v) ? Math.max(0.75, Math.min(1.25, v)) : 1,
+      atraso: Number.isFinite(a) ? Math.max(-5, Math.min(5, a)) : 0};
+  }
+  function tempo(t, valores, ancora = 0) {
+    const {velocidade, atraso} = ajuste(valores);
+    // A primeira palavra é a âncora: velocidade não desloca o início do canto.
+    // Atraso positivo faz o destaque aparecer mais tarde em relação ao áudio.
+    return ancora + (t - ancora - atraso) * velocidade;
+  }
+  raiz.LetraKaraoke = {validar, preparar, selecionar, progresso, ajuste, tempo};
   if (typeof module !== 'undefined') module.exports = raiz.LetraKaraoke;
 })(typeof window === 'undefined' ? globalThis : window);

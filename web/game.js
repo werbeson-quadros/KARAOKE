@@ -607,6 +607,33 @@
   // ===================================================================== detalhes da música
   let detalhe = null; // { id, dados, vozes }
 
+  function carregarAjusteLetra(id) {
+    return LetraKaraoke.ajuste(carregar(`karaoke_letra_${id}`, {}));
+  }
+
+  function montarAjusteLetra(id, painelId) {
+    const painel = $(painelId);
+    let ajuste = carregarAjusteLetra(id);
+    const vel = painel.querySelector(".letra-vel"), atraso = painel.querySelector(".letra-atraso");
+    function exibir() {
+      vel.value = ajuste.velocidade; atraso.value = ajuste.atraso;
+      painel.querySelector(".letra-vel-v").textContent = `(${Math.round(ajuste.velocidade * 100)}%)`;
+      painel.querySelector(".letra-atraso-v").textContent = ajuste.atraso === 0 ? "(original)"
+        : `(${ajuste.atraso > 0 ? "atrasar" : "adiantar"} ${Math.abs(ajuste.atraso).toFixed(2)} s)`;
+    }
+    function salvar() {
+      ajuste = LetraKaraoke.ajuste({velocidade: +vel.value, atraso: +atraso.value});
+      gravar(`karaoke_letra_${id}`, ajuste);
+      if (J?.id === id) J.ajusteLetra = ajuste;
+      exibir();
+    }
+    vel.oninput = salvar; atraso.oninput = salvar;
+    painel.querySelector(".letra-restaurar").onclick = () => {
+      vel.value = 1; atraso.value = 0; salvar();
+    };
+    exibir();
+  }
+
   function textoFrase(dados, f) {
     const palavras = (dados.letra || []).filter((w) => w.t0 >= f.t0 - 0.35 && w.t0 <= f.t1 + 0.3).map((w) => w.w);
     return palavras.length ? palavras.join(" ") : `♪ ${f.notas.length} nota${f.notas.length > 1 ? "s" : ""}`;
@@ -616,6 +643,7 @@
     let dados;
     try { dados = await (await fetch(`/api/musicas/${id}`)).json(); } catch { return; }
     detalhe = { id, dados, vozes: [...dados.vozes] };
+    montarAjusteLetra(id, "det-ajuste-letra");
     $("det-titulo").value = dados.titulo || "";
     $("det-artista").value = dados.artista || "";
     const fx = dados.faixa || {};
@@ -631,7 +659,7 @@
     const temLetra = (dados.letra || []).length > 0;
     $("det-letra-status").textContent = temLetra ? `✔ Letra com ${dados.letra.length} palavras${dados.letra_info ? ` (${dados.letra_info})` : ""}` : "Esta música ainda não tem letra.";
     const sinc = dados.letra_sincronizacao;
-    if (sinc?.referencia) $("det-letra-status").textContent += " · Referência: LRCLIB (base comunitária)";
+    if (sinc?.referencia) $("det-letra-status").textContent += ` · Referência: ${sinc.referencia.fonte} (texto de referência)`;
     if (dados.melodia_versao !== 3) $("det-letra-status").textContent += " · Refaça a trilha para aplicar a nova extração.";
     if (temLetra) $("det-letra-status").textContent += sinc?.aproximados
       ? ` · ${sinc.aproximados} palavras com tempo aproximado; tente melhorar a sincronização.`
@@ -836,6 +864,8 @@
 
     J = { id, song, modo, notas, frases, letra: LetraKaraoke.validar(song.letra), pMin, pMax, publico: 0.5, iDesenho: 0,
           pausado: false, rodando: false, fontes: [], ultimoEnvio: 0 };
+    J.ajusteLetra = carregarAjusteLetra(id);
+    montarAjusteLetra(id, "pausa-ajuste-letra");
     J.jogadores = fontesDaPartida().map((fonte, i) => ({
       i, fonte, pontos: 0, mult: 1, seq: 0, maxSeq: 0, iNota: 0, iFrase: 0, ultimoTs: null, ts: null,
       alvo: null, acertando: false, midi: null, rastro: [], aval: null, avalId: 0,
@@ -1210,6 +1240,7 @@
 
   function desenharLetra(t) {
     if (!J.letra.length) return;
+    t = LetraKaraoke.tempo(t, J.ajusteLetra, J.letra[0].t0);
     g.save();
     const fonte = Math.max(18, Math.min(40, W * 0.039, H * 0.052));
     g.font = `700 ${fonte}px system-ui, sans-serif`;
